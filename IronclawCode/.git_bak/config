@@ -1,0 +1,12 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	ignorecase = true
+	precomposeunicode = true
+[branch "staging"]
+	vscode-merge-base = origin/staging
+[remote "steelclaw"]
+	url = https://github.com/YeohsCode/SteelClaw.git
+	fetch = +refs/heads/*:refs/remotes/steelclaw/*

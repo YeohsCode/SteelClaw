@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "127.0.0.1:10111:5432"
+    environment:
+      POSTGRES_DB: steelclaw
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "PGSQL@0802#KenBakKenni"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  harness:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.harness
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:PGSQL%400802%23KenBakKenni@postgres:5432/steelclaw
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: steelclaw-dev-jwt-secret-change-in-production-2026
+      GATEWAY_INTERNAL_TOKEN: steelclaw-gateway-internal-token-change-in-production
+      HARNESS_HOST: "0.0.0.0"
+      HARNESS_PORT: "8080"
+      RUST_LOG: steelclaw=debug,tower_http=debug
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:PGSQL%400802%23KenBakKenni@postgres:5432/steelclaw
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: steelclaw-dev-jwt-secret-change-in-production-2026
+      GATEWAY_INTERNAL_TOKEN: steelclaw-gateway-internal-token-change-in-production
+      GATEWAY_HOST: "0.0.0.0"
+      GATEWAY_PORT: "8090"
+      RUST_LOG: steelclaw=debug,tower_http=debug
+      # OPENAI_API_KEY: sk-...
+
+  scheduler:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.scheduler
+    ports:
+      - "8091:8091"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      DATABASE_URL: postgresql://postgres:PGSQL%400802%23KenBakKenni@postgres:5432/steelclaw
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: steelclaw-dev-jwt-secret-change-in-production-2026
+      GATEWAY_INTERNAL_TOKEN: steelclaw-gateway-internal-token-change-in-production
+      SCHEDULER_HOST: "0.0.0.0"
+      SCHEDULER_PORT: "8091"
+      RUST_LOG: steelclaw=debug,tower_http=debug
+
+volumes:
+  pgdata:

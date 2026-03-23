@@ -1,0 +1,8 @@
+/target
+.env
+.pids/
+.logs/
+*.swp
+*.swo
+*~
+.DS_Store
